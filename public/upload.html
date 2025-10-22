@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Avatar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            font-weight: 600;
+        }
+
+        .upload-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-container:hover {
+            transform: translateY(-5px);
+        }
+
+        h3 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .preview {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            min-height: 100px;
+        }
+
+        .preview img {
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .preview img:hover {
+            transform: scale(1.05);
+        }
+
+        #single-preview img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+        }
+
+        #multi-preview img {
+            width: 100px;
+            height: 100px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        #token-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+
+        #token-input:focus {
+            border-color: #667eea;
+        }
+
+        .file-input-container {
+            position: relative;
+            margin: 15px 0;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            width: 100%;
+        }
+
+        .file-label:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error {
+            color: #e53e3e;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #fff5f5;
+            border: 1px solid #fc8181;
+        }
+
+        .success {
+            color: #38a169;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f0fff4;
+            border: 1px solid #68d391;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Upload Media</h1>
+
+        <div class="input-group">
+            <label for="token-input">Authentication Token</label>
+            <input type="text" id="token-input" placeholder="Enter your Bearer token here">
+        </div>
+
+        <div class="upload-container">
+            <h3>Profile Avatar Upload</h3>
+            <div class="file-input-container">
+                <label for="avatar-input" class="file-label">Choose Avatar</label>
+                <input type="file" id="avatar-input" accept="image/*">
+            </div>
+            <div class="preview" id="single-preview"></div>
+            <button onclick="uploadSingle()">Upload Avatar</button>
+            <div id="single-message"></div>
+        </div>
+
+        <div class="upload-container">
+            <h3>Gallery Images Upload</h3>
+            <div class="file-input-container">
+                <label for="multi-input" class="file-label">Choose Images</label>
+                <input type="file" id="multi-input" accept="image/*" multiple>
+            </div>
+            <div class="preview" id="multi-preview"></div>
+            <button onclick="uploadMultiple()">Upload Gallery</button>
+            <div id="multi-message"></div>
+        </div>
+    </div>
+
+    <script>
+        // Preview functions
+        document.getElementById('avatar-input').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById('single-preview').innerHTML =
+                        `<img src="${e.target.result}" alt="Preview">`;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('multi-input').addEventListener('change', function (e) {
+            const files = e.target.files;
+            document.getElementById('multi-preview').innerHTML = '';
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById('multi-preview').innerHTML +=
+                        `<img src="${e.target.result}" alt="Preview" style="width: 100px; margin: 5px;">`;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Upload functions
+        async function uploadSingle() {
+            const token = document.getElementById('token-input').value;
+            const fileInput = document.getElementById('avatar-input');
+            const messageDiv = document.getElementById('single-message');
+
+            if (!fileInput.files[0]) {
+                messageDiv.innerHTML = '<p class="error">Please select a file</p>';
+                return;
+            }
+
+            if (!token) {
+                messageDiv.innerHTML = '<p class="error">Please enter authentication token</p>';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+
+            try {
+                const response = await fetch('http://127.0.0.1:3000/files/uploads', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': token
+                    },
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                // Kiểm tra response status và kiểu dữ liệu
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    throw new TypeError("Response not JSON");
+                }
+
+                const result = await response.json();
+                if (result.success) {
+                    messageDiv.innerHTML = `<p class="success">Avatar uploaded successfully!</p>`;
+                    // Refresh preview with new avatar
+                    document.getElementById('single-preview').innerHTML =
+                        `<img src="${result.data.avatarURL}" alt="Uploaded avatar">`;
+                } else {
+                    messageDiv.innerHTML = `<p class="error">${result.data}</p>`;
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                messageDiv.innerHTML = `<p class="error">Upload failed: ${error.message}</p>`;
+            }
+        }
+
+        async function uploadMultiple() {
+            const token = document.getElementById('token-input').value;
+            const fileInput = document.getElementById('multi-input');
+            const messageDiv = document.getElementById('multi-message');
+
+            if (!fileInput.files.length) {
+                messageDiv.innerHTML = '<p class="error">Please select files</p>';
+                return;
+            }
+
+            if (!token) {
+                messageDiv.innerHTML = '<p class="error">Please enter authentication token</p>';
+                return;
+            }
+
+            const formData = new FormData();
+            for (let file of fileInput.files) {
+                formData.append('image', file);
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/files/uploadMulti', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': token
+                    },
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                // Kiểm tra response status và kiểu dữ liệu
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    throw new TypeError("Response not JSON");
+                }
+
+                const result = await response.json();
+                if (result.success) {
+                    messageDiv.innerHTML = `<p class="success">Files uploaded successfully!</p>`;
+                } else {
+                    messageDiv.innerHTML = `<p class="error">${result.data}</p>`;
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                messageDiv.innerHTML = `<p class="error">Upload failed: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+
+</html>
